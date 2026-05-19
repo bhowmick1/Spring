@@ -1,0 +1,60 @@
+name: Autograding Tests
+'on':
+- push
+- repository_dispatch
+permissions:
+  checks: write
+  actions: read
+  contents: read
+jobs:
+  run-autograding-tests:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-classroom[bot]'
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    - name: Project Build Check
+      id: project-build-check
+      uses: classroom-resources/autograding-command-grader@v1
+      with:
+        test-name: Project Build Check
+        setup-command: mvn clean install -DskipTests
+        command: mvn test -DskipTests
+        timeout: 10
+        max-score: 15
+    - name: Hello API Endpoint Test
+      id: hello-api-endpoint-test
+      uses: classroom-resources/autograding-command-grader@v1
+      with:
+        test-name: Hello API Endpoint Test
+        setup-command: mvn clean install -DskipTests
+        command: mvn test -Dtest=HelloControllerTest#testHelloEndpoint
+        timeout: 10
+        max-score: 20
+    - name: Personalized Hello API Endpoint Test
+      id: personalized-hello-api-endpoint-test
+      uses: classroom-resources/autograding-command-grader@v1
+      with:
+        test-name: Personalized Hello API Endpoint Test
+        setup-command: mvn clean install -DskipTests
+        command: mvn test -Dtest=HelloControllerTest#testHelloWithNameEndpoint
+        timeout: 10
+        max-score: 25
+    - name: API Status Endpoint Test
+      id: api-status-endpoint-test
+      uses: classroom-resources/autograding-command-grader@v1
+      with:
+        test-name: API Status Endpoint Test
+        setup-command: mvn clean install -DskipTests
+        command: mvn test -Dtest=HelloControllerTest#testApiStatusEndpoint
+        timeout: 10
+        max-score: 20
+    - name: Autograding Reporter
+      uses: classroom-resources/autograding-grading-reporter@v1
+      env:
+        PROJECT-BUILD-CHECK_RESULTS: "${{steps.project-build-check.outputs.result}}"
+        HELLO-API-ENDPOINT-TEST_RESULTS: "${{steps.hello-api-endpoint-test.outputs.result}}"
+        PERSONALIZED-HELLO-API-ENDPOINT-TEST_RESULTS: "${{steps.personalized-hello-api-endpoint-test.outputs.result}}"
+        API-STATUS-ENDPOINT-TEST_RESULTS: "${{steps.api-status-endpoint-test.outputs.result}}"
+      with:
+        runners: project-build-check,hello-api-endpoint-test,personalized-hello-api-endpoint-test,api-status-endpoint-test
